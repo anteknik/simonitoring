@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATM Monitoring System</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        h1 { color: #1a73e8; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f9fa; }
+        .status-online { color: green; font-weight: bold; }
+        .status-offline { color: red; font-weight: bold; }
+        button { padding: 8px 12px; margin-right: 5px; border: none; border-radius: 4px; cursor: pointer; color: white; transition: background 0.2s; }
+        .btn-service { background-color: #34a853; }
+        .btn-out { background-color: #fbbc05; color: black; }
+        .btn-restart { background-color: #ea4335; }
+        .btn-ej { background-color: #4285f4; }
+        button:hover { opacity: 0.9; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ATM Monitoring Dashboard</h1>
+        <p>Auto-refreshing every 5 seconds...</p>
+        <table id="atmTable">
+            <thead>
+                <tr>
+                    <th>ATM ID</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Rows will be populated here -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        function fetchAtms() {
+            fetch('/api/command?cmd=GET_DATA')
+                .then(response => response.json())
+                .then(data => {
+                    const tbody = document.querySelector('#atmTable tbody');
+                    tbody.innerHTML = '';
+                    data.forEach(atm => {
+                        const tr = document.createElement('tr');
+                        
+                        const statusClass = atm.status === 'ONLINE' ? 'status-online' : 'status-offline';
+                        
+                        tr.innerHTML = `
+                            <td>${atm.id}</td>
+                            <td class="${statusClass}">${atm.status}</td>
+                            <td>
+                                <button class="btn-service" onclick="sendCommand('${atm.id}', 'GO_SERVICE')">In Service</button>
+                                <button class="btn-out" onclick="sendCommand('${atm.id}', 'GO_OUT')">Out Service</button>
+                                <button class="btn-ej" onclick="downloadEj('${atm.id}')">Download EJ</button>
+                                <button class="btn-restart" onclick="sendCommand('${atm.id}', 'RESTART')">Restart OS</button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                });
+        }
+
+        function sendCommand(id, cmd) {
+            fetch(`/api/command?id=${id}&cmd=${cmd}`)
+                .then(res => res.json())
+                .then(data => alert('Command Sent: ' + cmd))
+                .catch(err => alert('Error sending command'));
+        }
+
+        function downloadEj(id) {
+            // For now, assume Agent is on localhost:8081 (same machine as simulator)
+            // In a real scenario, the controller might proxy this or provide the dynamic IP.
+            window.open('http://localhost:8081/api/ej/download', '_blank');
+        }
+
+        setInterval(fetchAtms, 5000);
+        fetchAtms(); // Initial load
+    </script>
+</body>
+</html>

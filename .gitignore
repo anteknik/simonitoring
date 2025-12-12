@@ -1,0 +1,8 @@
+
+*.class
+*.log
+*.tmp
+.DS_Store
+tmp/
+dist/
+build/
